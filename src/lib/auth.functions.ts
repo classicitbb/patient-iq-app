@@ -85,7 +85,7 @@ async function saveConfiguredAdminPassword(passwordHash: string): Promise<AdminU
     const { data, error } = await supabaseAdmin
       .from("users")
       .update({ password_hash: passwordHash })
-      .eq("id", existing.id)
+      .eq("id", Number(existing.id))
       .select("id, username, email, password_hash, display_name, is_active")
       .single();
 
