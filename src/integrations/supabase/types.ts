@@ -14,7 +14,285 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      contact_submissions: {
+        Row: {
+          created_at: number
+          email: string
+          id: number
+          message: string
+          name: string
+        }
+        Insert: {
+          created_at?: number
+          email: string
+          id?: number
+          message: string
+          name: string
+        }
+        Update: {
+          created_at?: number
+          email?: string
+          id?: number
+          message?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      emulation_log: {
+        Row: {
+          dev_user_id: number
+          ended_at: number | null
+          id: number
+          ip_address: string | null
+          started_at: number
+          tenant_id: number
+        }
+        Insert: {
+          dev_user_id: number
+          ended_at?: number | null
+          id?: number
+          ip_address?: string | null
+          started_at?: number
+          tenant_id: number
+        }
+        Update: {
+          dev_user_id?: number
+          ended_at?: number | null
+          id?: number
+          ip_address?: string | null
+          started_at?: number
+          tenant_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emulation_log_dev_user_id_fkey"
+            columns: ["dev_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emulation_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          answers: string
+          budget_tier: string | null
+          color_pref: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: number
+          csr_assessed_at: number | null
+          csr_followup_note: string | null
+          csr_invoice_number: string | null
+          csr_name: string | null
+          csr_no_sale_reason: string | null
+          csr_notes: string | null
+          csr_outcome: string | null
+          csr_purchase_amount: number | null
+          csr_purchase_type: string | null
+          csr_skills: string | null
+          csr_user_id: number | null
+          deleted_at: number | null
+          deleted_by: number | null
+          face_shape: string | null
+          frame_style: string | null
+          id: string
+          is_new_patient: number
+          lens_flags: string | null
+          purchase_readiness: number | null
+          tenant_id: number
+          timestamp: number
+          updated_at: number
+          urgency: string | null
+          usage_env: string | null
+        }
+        Insert: {
+          answers?: string
+          budget_tier?: string | null
+          color_pref?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: number
+          csr_assessed_at?: number | null
+          csr_followup_note?: string | null
+          csr_invoice_number?: string | null
+          csr_name?: string | null
+          csr_no_sale_reason?: string | null
+          csr_notes?: string | null
+          csr_outcome?: string | null
+          csr_purchase_amount?: number | null
+          csr_purchase_type?: string | null
+          csr_skills?: string | null
+          csr_user_id?: number | null
+          deleted_at?: number | null
+          deleted_by?: number | null
+          face_shape?: string | null
+          frame_style?: string | null
+          id: string
+          is_new_patient?: number
+          lens_flags?: string | null
+          purchase_readiness?: number | null
+          tenant_id: number
+          timestamp: number
+          updated_at?: number
+          urgency?: string | null
+          usage_env?: string | null
+        }
+        Update: {
+          answers?: string
+          budget_tier?: string | null
+          color_pref?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: number
+          csr_assessed_at?: number | null
+          csr_followup_note?: string | null
+          csr_invoice_number?: string | null
+          csr_name?: string | null
+          csr_no_sale_reason?: string | null
+          csr_notes?: string | null
+          csr_outcome?: string | null
+          csr_purchase_amount?: number | null
+          csr_purchase_type?: string | null
+          csr_skills?: string | null
+          csr_user_id?: number | null
+          deleted_at?: number | null
+          deleted_by?: number | null
+          face_shape?: string | null
+          frame_style?: string | null
+          id?: string
+          is_new_patient?: number
+          lens_flags?: string | null
+          purchase_readiness?: number | null
+          tenant_id?: number
+          timestamp?: number
+          updated_at?: number
+          urgency?: string | null
+          usage_env?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_csr_user_id_fkey"
+            columns: ["csr_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          accent_color: string | null
+          account_code: string
+          address: string | null
+          created_at: number
+          id: number
+          logo_url: string | null
+          name: string
+          primary_color: string | null
+          status: string
+          updated_at: number
+          welcome_msg: string | null
+        }
+        Insert: {
+          accent_color?: string | null
+          account_code: string
+          address?: string | null
+          created_at?: number
+          id?: number
+          logo_url?: string | null
+          name: string
+          primary_color?: string | null
+          status?: string
+          updated_at?: number
+          welcome_msg?: string | null
+        }
+        Update: {
+          accent_color?: string | null
+          account_code?: string
+          address?: string | null
+          created_at?: number
+          id?: number
+          logo_url?: string | null
+          name?: string
+          primary_color?: string | null
+          status?: string
+          updated_at?: number
+          welcome_msg?: string | null
+        }
+        Relationships: []
+      }
+      users: {
+        Row: {
+          created_at: number
+          display_name: string | null
+          email: string | null
+          id: number
+          is_active: number
+          password_hash: string | null
+          pin_hash: string
+          role: string
+          tenant_id: number | null
+          username: string
+        }
+        Insert: {
+          created_at?: number
+          display_name?: string | null
+          email?: string | null
+          id?: number
+          is_active?: number
+          password_hash?: string | null
+          pin_hash: string
+          role?: string
+          tenant_id?: number | null
+          username: string
+        }
+        Update: {
+          created_at?: number
+          display_name?: string | null
+          email?: string | null
+          id?: number
+          is_active?: number
+          password_hash?: string | null
+          pin_hash?: string
+          role?: string
+          tenant_id?: number | null
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "users_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
