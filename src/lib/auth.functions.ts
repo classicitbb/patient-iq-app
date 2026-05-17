@@ -14,6 +14,7 @@ export type AuthUser = {
 
 export type AuthTenant = {
   id: number;
+  accountCode: string;
   name: string;
   address: string;
   welcomeMsg: string;
@@ -155,7 +156,7 @@ export const loginWithPin = createServerFn({ method: "POST" })
     if (user.tenant_id) {
       const { data: t } = await supabaseAdmin
         .from("tenants")
-        .select("id, name, address, welcome_msg, primary_color, accent_color, logo_url, status")
+        .select("id, account_code, name, address, welcome_msg, primary_color, accent_color, logo_url, status")
         .eq("id", user.tenant_id)
         .maybeSingle();
 
@@ -164,6 +165,7 @@ export const loginWithPin = createServerFn({ method: "POST" })
 
       tenant = {
         id: t.id,
+        accountCode: t.account_code,
         name: t.name,
         address: t.address ?? "",
         welcomeMsg: t.welcome_msg ?? "",
