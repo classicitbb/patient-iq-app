@@ -31,9 +31,19 @@ function LoginPage() {
     return "/csr";
   }
 
+  function safeRedirect(role: string | undefined, target: string | undefined) {
+    const fallback = defaultRouteFor(role);
+    if (!target) return fallback;
+    // CSRs can't access /admin — don't send them into a redirect loop
+    if (target.startsWith("/admin") && role !== "admin" && role !== "dev") {
+      return fallback;
+    }
+    return target;
+  }
+
   useEffect(() => {
     if (isAuthenticated) {
-      navigate({ to: redirect || defaultRouteFor(user?.role) });
+      navigate({ to: safeRedirect(user?.role, redirect) });
     }
   }, [isAuthenticated, user, redirect, navigate]);
 
@@ -48,7 +58,7 @@ function LoginPage() {
     try {
       const res = await login({ data: { email: email.trim(), pin: pin.trim() } });
       setSession(res);
-      navigate({ to: redirect || defaultRouteFor(res.user.role) });
+      navigate({ to: safeRedirect(res.user.role, redirect) });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Login failed";
       setError(
