@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SystemStatusRouteImport } from './routes/system-status'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DebugRouteImport } from './routes/debug'
+import { Route as CsrRouteImport } from './routes/csr'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as IntakeCodeRouteImport } from './routes/intake.$code'
@@ -30,6 +31,11 @@ const LoginRoute = LoginRouteImport.update({
 const DebugRoute = DebugRouteImport.update({
   id: '/debug',
   path: '/debug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CsrRoute = CsrRouteImport.update({
+  id: '/csr',
+  path: '/csr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -56,6 +62,7 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/csr': typeof CsrRoute
   '/debug': typeof DebugRoute
   '/login': typeof LoginRoute
   '/system-status': typeof SystemStatusRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/csr': typeof CsrRoute
   '/debug': typeof DebugRoute
   '/login': typeof LoginRoute
   '/system-status': typeof SystemStatusRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/csr': typeof CsrRoute
   '/debug': typeof DebugRoute
   '/login': typeof LoginRoute
   '/system-status': typeof SystemStatusRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/csr'
     | '/debug'
     | '/login'
     | '/system-status'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/csr'
     | '/debug'
     | '/login'
     | '/system-status'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/csr'
     | '/debug'
     | '/login'
     | '/system-status'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CsrRoute: typeof CsrRoute
   DebugRoute: typeof DebugRoute
   LoginRoute: typeof LoginRoute
   SystemStatusRoute: typeof SystemStatusRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/debug'
       fullPath: '/debug'
       preLoaderRoute: typeof DebugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/csr': {
+      id: '/csr'
+      path: '/csr'
+      fullPath: '/csr'
+      preLoaderRoute: typeof CsrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CsrRoute: CsrRoute,
   DebugRoute: DebugRoute,
   LoginRoute: LoginRoute,
   SystemStatusRoute: SystemStatusRoute,
