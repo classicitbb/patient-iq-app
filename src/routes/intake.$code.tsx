@@ -16,6 +16,37 @@ function IntakePage() {
   const { code } = Route.useParams();
   const fetchTenant = useServerFn(getPublicTenant);
   const submit = useServerFn(submitPublicIntake);
+  const isDemo = code === "demo-clinic";
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Auto-request fullscreen on first user interaction (browsers block on-load)
+  useEffect(() => {
+    const tryEnter = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+      window.removeEventListener("pointerdown", tryEnter);
+      window.removeEventListener("keydown", tryEnter);
+    };
+    window.addEventListener("pointerdown", tryEnter, { once: true });
+    window.addEventListener("keydown", tryEnter, { once: true });
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      window.removeEventListener("pointerdown", tryEnter);
+      window.removeEventListener("keydown", tryEnter);
+      document.removeEventListener("fullscreenchange", onChange);
+    };
+  }, []);
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
 
   const tenantQuery = useQuery({
     queryKey: ["public-tenant", code],
