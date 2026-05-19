@@ -19,7 +19,6 @@ function IntakePage() {
   const isDemo = code === "demo-clinic";
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Auto-request fullscreen on first user interaction (browsers block on-load)
   useEffect(() => {
     const tryEnter = () => {
       const el = document.documentElement;
@@ -77,19 +76,11 @@ function IntakePage() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      const res = await submit({
-        data: {
-          accountCode: code,
-          isNewPatient,
-          contact,
-          answers,
-        },
-      });
+      const res = await submit({ data: { accountCode: code, isNewPatient, contact, answers } });
       setScore(res.score);
       setStage("thanks");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not save your form";
-      setSubmitError(msg);
+      setSubmitError(err instanceof Error ? err.message : "Could not save your form");
     } finally {
       setSubmitting(false);
     }
@@ -100,19 +91,15 @@ function IntakePage() {
     setAnswers(next);
     setTimeout(() => {
       if (questionIdx + 1 >= QUESTIONS.length) {
-        // delay submit until state has settled
         setTimeout(() => {
           void (async () => {
             setSubmitting(true);
             try {
-              const res = await submit({
-                data: { accountCode: code, isNewPatient, contact, answers: next },
-              });
+              const res = await submit({ data: { accountCode: code, isNewPatient, contact, answers: next } });
               setScore(res.score);
               setStage("thanks");
             } catch (err) {
-              const msg = err instanceof Error ? err.message : "Could not save your form";
-              setSubmitError(msg);
+              setSubmitError(err instanceof Error ? err.message : "Could not save your form");
             } finally {
               setSubmitting(false);
             }
@@ -126,7 +113,7 @@ function IntakePage() {
 
   if (tenantQuery.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/30 text-muted-foreground">
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--color-surface-container-low)", color: "var(--color-on-surface-variant)" }}>
         Loading…
       </div>
     );
@@ -134,13 +121,13 @@ function IntakePage() {
 
   if (tenantQuery.isError || !tenantQuery.data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/30 px-4">
-        <div className="max-w-md text-center space-y-2">
-          <div className="text-4xl">🚫</div>
-          <h1 className="text-xl font-semibold">Store not found</h1>
-          <p className="text-sm text-muted-foreground">
-            We couldn't find a clinic with code “{code}”. Please ask the front desk for the correct link.
-          </p>
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--color-surface-container-low)", padding: "0 16px" }}>
+        <div className="md-card-elevated" style={{ maxWidth: 400, width: "100%", padding: 32, textAlign: "center" }}>
+          <div style={{ fontSize: 40, marginBottom: 16 }}>⛔</div>
+          <div className="md-headline-small" style={{ marginBottom: 8, color: "var(--color-on-surface)" }}>Store not found</div>
+          <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)" }}>
+            We couldn't find a clinic with code "{code}". Please ask the front desk for the correct link.
+          </div>
         </div>
       </div>
     );
@@ -148,40 +135,88 @@ function IntakePage() {
 
   const tenant = tenantQuery.data;
 
+  /* Progress: welcome=0, contact=1, questions=2…n+1 */
+  const totalSteps = QUESTIONS.length + 2;
+  const currentStep =
+    stage === "welcome" ? 0 :
+    stage === "contact" ? 1 :
+    stage === "question" ? questionIdx + 2 :
+    totalSteps;
+  const progressPct = Math.round((currentStep / totalSteps) * 100);
+
   return (
-    <div className="min-h-screen bg-muted/30 px-4 py-8 flex flex-col items-center relative">
-      <div className="absolute top-3 left-3 right-3 flex justify-between items-center pointer-events-none">
+    <div style={{ minHeight: "100vh", background: "var(--color-surface-container-low)", display: "flex", flexDirection: "column", alignItems: "center", padding: "0 16px 40px" }}>
+
+      {/* Floating controls */}
+      <div style={{ position: "fixed", top: 12, left: 12, right: 12, display: "flex", justifyContent: "space-between", alignItems: "center", zIndex: 10, pointerEvents: "none" }}>
         {isDemo ? (
           <Link
             to="/"
-            className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            style={{
+              pointerEvents: "auto",
+              fontSize: 13, fontWeight: 500,
+              color: "var(--color-on-surface-variant)",
+              background: "rgba(255,255,255,.82)",
+              backdropFilter: "blur(12px)",
+              border: "1px solid var(--color-outline-variant)",
+              borderRadius: 20,
+              padding: "6px 14px",
+              textDecoration: "none",
+            }}
           >
-            ← Back to home
+            ← Home
           </Link>
-        ) : (
-          <span />
-        )}
+        ) : <span />}
         <button
           type="button"
           onClick={toggleFullscreen}
           aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          style={{
+            pointerEvents: "auto",
+            fontSize: 13, fontWeight: 500,
+            color: "var(--color-on-surface-variant)",
+            background: "rgba(255,255,255,.82)",
+            backdropFilter: "blur(12px)",
+            border: "1px solid var(--color-outline-variant)",
+            borderRadius: 20,
+            padding: "6px 14px",
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
         >
-          {isFullscreen ? "⤡ Exit fullscreen" : "⤢ Fullscreen"}
+          {isFullscreen ? "⤡ Exit" : "⤢ Fullscreen"}
         </button>
       </div>
-      <header className="w-full max-w-xl text-center mb-6 mt-6">
-        <div className="text-2xl">👓</div>
-        <h1 className="text-lg font-semibold mt-1">{tenant.name}</h1>
+
+      {/* Header */}
+      <header style={{ width: "100%", maxWidth: 520, textAlign: "center", paddingTop: 64, paddingBottom: 20 }}>
+        <div style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center",
+          width: 44, height: 44, borderRadius: 14,
+          background: "linear-gradient(135deg, var(--mktg-navy), var(--mktg-teal))",
+          color: "#fff", fontSize: 14, fontWeight: 900, marginBottom: 10,
+        }}>VL</div>
+        <div className="md-title-medium" style={{ color: "var(--color-on-surface)", fontWeight: 600 }}>{tenant.name}</div>
       </header>
 
-      <ProgressDots stage={stage} questionIdx={questionIdx} />
+      {/* Linear progress */}
+      {stage !== "welcome" && stage !== "thanks" && (
+        <div style={{ width: "100%", maxWidth: 520, marginBottom: 20 }}>
+          <div className="md-progress">
+            <div className="md-progress-track" style={{ width: `${progressPct}%` }} />
+          </div>
+          <div className="md-label-small" style={{ color: "var(--color-on-surface-variant)", textAlign: "center", marginTop: 6 }}>
+            {stage === "contact" ? "Contact info" : `Question ${questionIdx + 1} of ${QUESTIONS.length}`}
+          </div>
+        </div>
+      )}
 
-      <main className="w-full max-w-xl">
+      {/* Stage cards */}
+      <main style={{ width: "100%", maxWidth: 520 }}>
         {stage === "welcome" && (
           <WelcomeCard
             storeName={tenant.name}
-            welcomeMsg={tenant.welcomeMsg || "While you wait, let us get to know your style a little — so we can make the most of your visit today."}
+            welcomeMsg={tenant.welcomeMsg || "While you wait, let us get to know your style — so we can make the most of your visit today."}
             isNewPatient={isNewPatient}
             onToggleNew={() => setIsNewPatient((v) => !v)}
             onStart={() => setStage("contact")}
@@ -193,10 +228,7 @@ function IntakePage() {
             contact={contact}
             onChange={setContact}
             onBack={() => setStage("welcome")}
-            onNext={() => {
-              setQuestionIdx(0);
-              setStage("question");
-            }}
+            onNext={() => { setQuestionIdx(0); setStage("question"); }}
           />
         )}
 
@@ -205,10 +237,7 @@ function IntakePage() {
             idx={questionIdx}
             selected={answers[QUESTIONS[questionIdx].id]}
             onSelect={(v) => selectOption(QUESTIONS[questionIdx].id, v)}
-            onBack={() => {
-              if (questionIdx === 0) setStage("contact");
-              else setQuestionIdx((i) => i - 1);
-            }}
+            onBack={() => { if (questionIdx === 0) setStage("contact"); else setQuestionIdx((i) => i - 1); }}
             onNext={() => {
               const cur = QUESTIONS[questionIdx];
               if (!answers[cur.id]) return;
@@ -220,7 +249,13 @@ function IntakePage() {
         )}
 
         {submitError && stage !== "thanks" && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div style={{
+            marginTop: 12, padding: "12px 16px", borderRadius: 4,
+            background: "var(--color-error-container)",
+            color: "var(--color-on-error-container)",
+            fontSize: 14, fontWeight: 500,
+            borderLeft: "3px solid var(--color-error)",
+          }}>
             {submitError}
           </div>
         )}
@@ -238,30 +273,7 @@ function IntakePage() {
   );
 }
 
-function ProgressDots({ stage, questionIdx }: { stage: Stage; questionIdx: number }) {
-  if (stage === "welcome" || stage === "thanks") return <div className="h-6" />;
-  const total = QUESTIONS.length;
-  const activeIdx = stage === "contact" ? -1 : questionIdx;
-  return (
-    <div className="w-full max-w-xl mb-4">
-      <div className="flex gap-1 justify-center">
-        {Array.from({ length: total }).map((_, i) => (
-          <div
-            key={i}
-            className={`h-1.5 w-6 rounded-full transition-colors ${
-              i < activeIdx ? "bg-primary" : i === activeIdx ? "bg-primary/70" : "bg-border"
-            }`}
-          />
-        ))}
-      </div>
-      {stage === "question" && (
-        <div className="text-center text-xs text-muted-foreground mt-2">
-          Question {questionIdx + 1} of {total}
-        </div>
-      )}
-    </div>
-  );
-}
+/* ── Stage Cards ──────────────────────────────────────────────────────────── */
 
 function WelcomeCard(props: {
   storeName: string;
@@ -271,32 +283,30 @@ function WelcomeCard(props: {
   onStart: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-background p-8 text-center space-y-4">
-      <div className="text-4xl">👋</div>
-      <h2 className="text-xl font-semibold">Welcome to {props.storeName}!</h2>
-      <p className="text-sm text-muted-foreground">{props.welcomeMsg}</p>
+    <div className="md-card-elevated" style={{ padding: 32, textAlign: "center" }}>
+      <div style={{ fontSize: 40, marginBottom: 16 }}>👋</div>
+      <div className="md-headline-small" style={{ color: "var(--color-on-surface)", marginBottom: 8, fontWeight: 500 }}>
+        Welcome to {props.storeName}!
+      </div>
+      <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)", marginBottom: 28, maxWidth: 360, margin: "0 auto 28px" }}>
+        {props.welcomeMsg}
+      </div>
 
-      <button
-        type="button"
-        onClick={props.onToggleNew}
-        className="flex items-center gap-3 mx-auto px-4 py-2 rounded-md border border-border hover:bg-muted/50"
-      >
-        <span
-          className={`w-5 h-5 rounded border flex items-center justify-center ${
-            props.isNewPatient ? "bg-primary text-primary-foreground border-primary" : "border-border"
-          }`}
+      {/* New patient toggle chip */}
+      <div style={{ marginBottom: 28, display: "flex", justifyContent: "center" }}>
+        <button
+          type="button"
+          onClick={props.onToggleNew}
+          className={`md-chip${props.isNewPatient ? " selected" : ""}`}
+          style={{ height: 40, borderRadius: 20, padding: "0 20px", gap: 10 }}
         >
-          {props.isNewPatient ? "✓" : ""}
-        </span>
-        <span className="text-sm">This is my first visit here</span>
-      </button>
+          <span style={{ fontSize: 16 }}>{props.isNewPatient ? "✓" : "○"}</span>
+          <span>This is my first visit here</span>
+        </button>
+      </div>
 
-      <button
-        type="button"
-        onClick={props.onStart}
-        className="w-full rounded-md bg-primary text-primary-foreground px-4 py-2.5 font-medium"
-      >
-        Let's Get Started →
+      <button type="button" onClick={props.onStart} className="md-btn md-btn-filled full" style={{ minHeight: 48 }}>
+        Let's Get Started
       </button>
     </div>
   );
@@ -310,57 +320,44 @@ function ContactCard(props: {
 }) {
   const { contact, onChange } = props;
   return (
-    <div className="rounded-2xl border border-border bg-background p-8 space-y-4">
-      <div className="text-3xl text-center">📋</div>
-      <h2 className="text-xl font-semibold text-center">Quick intro!</h2>
-      <p className="text-sm text-muted-foreground text-center">
-        A CSR can help you fill this in if you prefer.
-      </p>
+    <div className="md-card-elevated" style={{ padding: 32 }}>
+      <div style={{ textAlign: "center", marginBottom: 24 }}>
+        <div style={{ fontSize: 36, marginBottom: 10 }}>📋</div>
+        <div className="md-headline-small" style={{ color: "var(--color-on-surface)", fontWeight: 500, marginBottom: 4 }}>Quick intro</div>
+        <div className="md-body-small" style={{ color: "var(--color-on-surface-variant)" }}>A CSR can help you fill this in if you prefer.</div>
+      </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs font-medium block mb-1">First Name</label>
-          <input
-            value={contact.name}
-            onChange={(e) => onChange({ ...contact, name: e.target.value })}
-            placeholder="Your name"
-            className="w-full rounded-md border border-border px-3 py-2 bg-background text-sm"
-          />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+        <div className="md-field">
+          <label className="md-field-label">First name</label>
+          <div className="md-field-filled">
+            <input value={contact.name} onChange={(e) => onChange({ ...contact, name: e.target.value })} placeholder="Your name" />
+          </div>
         </div>
-        <div>
-          <label className="text-xs font-medium block mb-1">Phone</label>
-          <input
-            type="tel"
-            value={contact.phone}
-            onChange={(e) => onChange({ ...contact, phone: e.target.value })}
-            placeholder="Phone number"
-            className="w-full rounded-md border border-border px-3 py-2 bg-background text-sm"
-          />
+        <div className="md-field">
+          <label className="md-field-label">Phone</label>
+          <div className="md-field-filled">
+            <input type="tel" value={contact.phone} onChange={(e) => onChange({ ...contact, phone: e.target.value })} placeholder="Phone number" />
+          </div>
         </div>
       </div>
 
-      <div>
-        <label className="text-xs font-medium block mb-1">Email <span className="text-muted-foreground font-normal">(optional)</span></label>
-        <input
-          type="email"
-          value={contact.email}
-          onChange={(e) => onChange({ ...contact, email: e.target.value })}
-          placeholder="Email address"
-          className="w-full rounded-md border border-border px-3 py-2 bg-background text-sm"
-        />
+      <div className="md-field" style={{ marginBottom: 8 }}>
+        <label className="md-field-label">Email <span style={{ color: "var(--color-on-surface-variant)", fontWeight: 400 }}>(optional)</span></label>
+        <div className="md-field-filled">
+          <input type="email" value={contact.email} onChange={(e) => onChange({ ...contact, email: e.target.value })} placeholder="Email address" />
+        </div>
       </div>
 
-      <p className="text-xs text-muted-foreground text-center">💬 Fields are optional — tap Next to continue</p>
+      <div className="md-body-small" style={{ color: "var(--color-on-surface-variant)", textAlign: "center", marginBottom: 24 }}>
+        All fields are optional — tap Next to continue
+      </div>
 
-      <div className="flex items-center justify-between pt-2">
-        <button onClick={props.onBack} className="text-sm text-muted-foreground hover:text-foreground">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <button type="button" onClick={props.onBack} className="md-btn md-btn-text" style={{ color: "var(--color-on-surface-variant)" }}>
           ← Back
         </button>
-        <span className="text-xs text-muted-foreground">Contact Info</span>
-        <button
-          onClick={props.onNext}
-          className="rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium"
-        >
+        <button type="button" onClick={props.onNext} className="md-btn md-btn-filled">
           Next →
         </button>
       </div>
@@ -378,47 +375,38 @@ function QuestionCard(props: {
 }) {
   const q = QUESTIONS[props.idx];
   return (
-    <div className="rounded-2xl border border-border bg-background p-8 space-y-5">
-      <div className="text-center space-y-1">
-        <div className="text-3xl">{q.emoji}</div>
-        <h2 className="text-lg font-semibold">{q.q}</h2>
-        <p className="text-sm text-muted-foreground">{q.sub}</p>
+    <div className="md-card-elevated" style={{ padding: 32 }}>
+      <div style={{ textAlign: "center", marginBottom: 28 }}>
+        <div style={{ fontSize: 40, marginBottom: 12 }}>{q.emoji}</div>
+        <div className="md-title-large" style={{ color: "var(--color-on-surface)", fontWeight: 500, marginBottom: 6 }}>{q.q}</div>
+        <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)" }}>{q.sub}</div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {q.opts.map((o: IntakeOption) => {
-          const sel = props.selected === o.v;
-          return (
-            <button
-              key={o.v}
-              type="button"
-              onClick={() => props.onSelect(o.v)}
-              className={`text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition-colors ${
-                sel
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-primary/40 hover:bg-muted/40"
-              }`}
-            >
-              <span className="text-2xl">{o.e}</span>
-              <span className="text-sm leading-snug">{o.t}</span>
-            </button>
-          );
-        })}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 28 }}>
+        {q.opts.map((o: IntakeOption) => (
+          <button
+            key={o.v}
+            type="button"
+            onClick={() => props.onSelect(o.v)}
+            className={`md-select-chip${props.selected === o.v ? " selected" : ""}`}
+          >
+            <span className="chip-emoji">{o.e}</span>
+            <span className="chip-text">{o.t}</span>
+          </button>
+        ))}
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        <button onClick={props.onBack} className="text-sm text-muted-foreground hover:text-foreground">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <button type="button" onClick={props.onBack} className="md-btn md-btn-text" style={{ color: "var(--color-on-surface-variant)" }}>
           ← Back
         </button>
-        <span className="text-xs text-muted-foreground">
-          {props.idx + 1} / {QUESTIONS.length}
-        </span>
         <button
+          type="button"
           onClick={props.onNext}
           disabled={!props.selected || props.submitting}
-          className="rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="md-btn md-btn-filled"
         >
-          {props.submitting ? "Saving…" : props.idx + 1 === QUESTIONS.length ? "Finish →" : "Next →"}
+          {props.submitting ? "Saving…" : props.idx + 1 === QUESTIONS.length ? "Finish" : "Next →"}
         </button>
       </div>
     </div>
@@ -432,48 +420,48 @@ function ThanksCard(props: {
   onReset: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-background p-8 text-center space-y-4">
-      <div className="text-4xl">🎉</div>
-      <h2 className="text-xl font-semibold">
-        Thank you{props.firstName ? ` ${props.firstName}` : ""}!
-      </h2>
-      <p className="text-sm text-muted-foreground">
+    <div className="md-card-elevated" style={{ padding: 32, textAlign: "center" }}>
+      <div style={{ fontSize: 48, marginBottom: 16 }}>🎉</div>
+      <div className="md-headline-small" style={{ color: "var(--color-on-surface)", fontWeight: 500, marginBottom: 8 }}>
+        Thank you{props.firstName ? `, ${props.firstName}` : ""}!
+      </div>
+      <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)", marginBottom: 24 }}>
         Your optician will be right with you. We're looking forward to helping you find your perfect pair today.
-      </p>
-
-      <div className="flex flex-wrap gap-2 justify-center">
-        {props.score?.frameStyle && <Chip>🎨 {props.score.frameStyle}</Chip>}
-        {props.score?.colorPref && <Chip>✨ {props.score.colorPref}</Chip>}
-        {(props.score?.lensFlags ?? []).slice(0, 2).map((f) => (
-          <Chip key={f}>{f}</Chip>
-        ))}
-        {props.isNewPatient && <Chip tone="accent">New Patient</Chip>}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Please hand the tablet back to the front desk — they'll call you shortly!
-      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: 28 }}>
+        {props.score?.frameStyle && <InfoChip>{props.score.frameStyle}</InfoChip>}
+        {props.score?.colorPref && <InfoChip>{props.score.colorPref}</InfoChip>}
+        {(props.score?.lensFlags ?? []).slice(0, 2).map((f) => <InfoChip key={f}>{f}</InfoChip>)}
+        {props.isNewPatient && <InfoChip accent>New Patient</InfoChip>}
+      </div>
 
-      <button
-        onClick={props.onReset}
-        className="text-sm text-primary underline-offset-4 hover:underline"
-      >
+      <div className="md-body-small" style={{ color: "var(--color-on-surface-variant)", marginBottom: 24 }}>
+        Please hand the tablet back to the front desk — they'll call you shortly!
+      </div>
+
+      <button type="button" onClick={props.onReset} className="md-btn md-btn-text">
         Start a New Form
       </button>
     </div>
   );
 }
 
-function Chip({ children, tone }: { children: React.ReactNode; tone?: "accent" }) {
+function InfoChip({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center px-3 py-1 rounded-full text-xs ${
-        tone === "accent" ? "bg-red-100 text-red-700" : "bg-muted text-foreground/80"
-      }`}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "6px 14px",
+        borderRadius: 8,
+        fontSize: 13,
+        fontWeight: 500,
+        background: accent ? "var(--color-tertiary-container)" : "var(--color-secondary-container)",
+        color: accent ? "var(--color-on-tertiary-container)" : "var(--color-on-secondary-container)",
+      }}
     >
       {children}
     </span>
   );
 }
-
-

@@ -184,8 +184,8 @@ function AdminPage() {
 
   if (!isHydrated || !isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-slate-500 text-sm">
-        Loading...
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f172a", color: "#64748b", fontSize: 14 }}>
+        Loading…
       </div>
     );
   }
@@ -260,8 +260,21 @@ function AdminPage() {
         </main>
       </div>
 
+      {/* MD3 Snackbar */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-[3000] px-4 py-3 rounded-xl text-sm font-semibold shadow-2xl border ${toast.type === "success" ? "bg-emerald-800 text-emerald-100 border-emerald-700" : "bg-red-900 text-red-100 border-red-800"}`}>
+        <div style={{
+          position: "fixed", bottom: 24, right: 24, zIndex: 3000,
+          display: "inline-flex", alignItems: "center", gap: 12,
+          minWidth: 288, maxWidth: 480,
+          padding: "14px 20px",
+          borderRadius: 4,
+          background: toast.type === "success" ? "#1a3a2a" : "#3a1a1a",
+          color: toast.type === "success" ? "#a7f3d0" : "#fca5a5",
+          fontSize: 14, fontWeight: 500,
+          boxShadow: "0 3px 5px -1px rgba(0,0,0,.4), 0 6px 10px rgba(0,0,0,.3), 0 1px 18px rgba(0,0,0,.25)",
+          borderLeft: `3px solid ${toast.type === "success" ? "#34d399" : "#f87171"}`,
+        }}>
+          <span style={{ fontSize: 16 }}>{toast.type === "success" ? "✓" : "✕"}</span>
           {toast.msg}
         </div>
       )}
@@ -924,12 +937,42 @@ function SecuritySection({ onChangePassword }: { onChangePassword: (current: str
 
 function ConfirmDialog({ message, onConfirm, onCancel }: { message: string; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <div className="fixed inset-0 z-[4000] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-      <div className="bg-slate-800 border border-slate-700 rounded-[20px] p-6 max-w-sm w-full shadow-2xl">
-        <p className="text-[14px] text-slate-200 leading-relaxed mb-6">{message}</p>
-        <div className="flex gap-2 justify-end">
-          <button type="button" onClick={onCancel} className="bg-slate-700 border border-slate-600 text-slate-300 rounded-lg px-4 py-2 text-[12px] font-semibold hover:bg-slate-600 hover:text-white transition-all">Cancel</button>
-          <button type="button" onClick={onConfirm} className="bg-blue-700 text-white rounded-lg px-4 py-2 text-[12px] font-semibold hover:bg-blue-600 transition-all">Confirm</button>
+    <div style={{ position: "fixed", inset: 0, zIndex: 4000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,.72)", backdropFilter: "blur(4px)", padding: "0 16px" }}>
+      {/* MD3 dialog shape — 28px radius */}
+      <div style={{
+        background: "#1e2733",
+        borderRadius: 28,
+        padding: 24,
+        maxWidth: 360, width: "100%",
+        boxShadow: "0 11px 15px -7px rgba(0,0,0,.4), 0 24px 38px 3px rgba(0,0,0,.3), 0 9px 46px 8px rgba(0,0,0,.25)",
+        border: "1px solid rgba(255,255,255,.08)",
+      }}>
+        <p style={{ fontSize: 14, color: "#cbd5e1", lineHeight: 1.6, marginBottom: 24 }}>{message}</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            onClick={onCancel}
+            style={{
+              background: "transparent", border: "1px solid rgba(148,163,184,.3)",
+              color: "#94a3b8", borderRadius: 20, padding: "8px 20px",
+              fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
+              transition: "background .15s",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            style={{
+              background: "#1d4ed8", border: "none",
+              color: "#fff", borderRadius: 20, padding: "8px 20px",
+              fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
+              transition: "background .15s",
+            }}
+          >
+            Confirm
+          </button>
         </div>
       </div>
     </div>
