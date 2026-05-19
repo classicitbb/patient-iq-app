@@ -6,16 +6,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { AuthUser, AuthTenant } from "@/lib/auth.functions";
 import type { Score } from "@/lib/scoring";
 
+// ─── Shared Types ─────────────────────────────────────────────────────────────
+
 export type AdminSession = {
   id: string;
   timestamp: number;
   isNewPatient: boolean;
   deletedAt: number | null;
-  contact: {
-    name: string;
-    phone: string;
-    email: string;
-  };
+  contact: { name: string; phone: string; email: string };
   score: Score;
   csrAssessment: {
     outcome: string;
@@ -66,6 +64,23 @@ export type DevTenant = {
   created_at: number;
 };
 
+export type DevUser = {
+  id: number;
+  username: string;
+  display_name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+};
+
+export type DevTenantDetails = DevTenant & {
+  logo_url: string;
+  primary_color: string;
+  accent_color: string;
+  welcome_msg: string;
+  users: DevUser[];
+};
+
 export type EmulationLogEntry = {
   id: number;
   dev_username: string;
@@ -74,23 +89,23 @@ export type EmulationLogEntry = {
   ended_at: number | null;
 };
 
+// ─── Auth helpers ─────────────────────────────────────────────────────────────
+
 function requireAdmin(token: string): Omit<AuthUser, "email"> {
   const decoded = jwt.verify(token, process.env.JWT_SECRET!) as Omit<AuthUser, "email">;
-  if (decoded.role !== "admin" && decoded.role !== "dev") {
-    throw new Error("Forbidden");
-  }
+  if (decoded.role !== "admin" && decoded.role !== "dev") throw new Error("Forbidden");
   return decoded;
 }
 
 function requireDev(token: string): Omit<AuthUser, "email"> {
   const decoded = jwt.verify(token, process.env.JWT_SECRET!) as Omit<AuthUser, "email">;
-  if (decoded.role !== "dev") {
-    throw new Error("Forbidden");
-  }
+  if (decoded.role !== "dev") throw new Error("Forbidden");
   return decoded;
 }
 
-function dayBounds(date: string): { start: number; end: number } {
+// ─── Misc helpers ─────────────────────────────────────────────────────────────
+
+function dayBounds(date: string) {
   const start = new Date(`${date}T00:00:00`);
   const end = new Date(`${date}T23:59:59`);
   return {
@@ -99,7 +114,7 @@ function dayBounds(date: string): { start: number; end: number } {
   };
 }
 
-function percent(count: number, total: number): number {
+function percent(count: number, total: number) {
   if (!total) return 0;
   return Math.round((count / total) * 100);
 }
@@ -157,27 +172,24 @@ function mapSession(row: Record<string, unknown>): AdminSession {
 }
 
 function buildDashboard(sessions: AdminSession[]): AdminDashboard {
-  const active = sessions.filter((session) => !session.deletedAt);
-  const assessed = active.filter((session) => session.csrAssessment?.outcome);
-  const sold = assessed.filter((session) => session.csrAssessment?.outcome === "purchased");
-  const revenueToday = sold.reduce(
-    (sum, session) => sum + (session.csrAssessment?.purchaseAmount ?? 0),
-    0,
-  );
+  const active = sessions.filter((s) => !s.deletedAt);
+  const assessed = active.filter((s) => s.csrAssessment?.outcome);
+  const sold = assessed.filter((s) => s.csrAssessment?.outcome === "purchased");
+  const revenueToday = sold.reduce((sum, s) => sum + (s.csrAssessment?.purchaseAmount ?? 0), 0);
 
   const csrMap = new Map<string, { interactions: number; sold: number; revenue: number }>();
-  for (const session of assessed) {
-    const name = session.csrAssessment?.csrName || "Unassigned";
-    const current = csrMap.get(name) ?? { interactions: 0, sold: 0, revenue: 0 };
-    current.interactions += 1;
-    if (session.csrAssessment?.outcome === "purchased") {
-      current.sold += 1;
-      current.revenue += session.csrAssessment.purchaseAmount;
+  for (const s of assessed) {
+    const name = s.csrAssessment?.csrName || "Unassigned";
+    const cur = csrMap.get(name) ?? { interactions: 0, sold: 0, revenue: 0 };
+    cur.interactions += 1;
+    if (s.csrAssessment?.outcome === "purchased") {
+      cur.sold += 1;
+      cur.revenue += s.csrAssessment.purchaseAmount;
     }
-    csrMap.set(name, current);
+    csrMap.set(name, cur);
   }
 
-  const readinessSum = active.reduce((sum, session) => sum + session.score.purchaseReadiness, 0);
+  const readinessSum = active.reduce((sum, s) => sum + s.score.purchaseReadiness, 0);
 
   return {
     overview: {
@@ -186,10 +198,10 @@ function buildDashboard(sessions: AdminSession[]): AdminDashboard {
       revenueToday,
       avgReadiness: active.length ? Math.round(readinessSum / active.length) : 0,
     },
-    csrPerformance: Array.from(csrMap.entries()).map(([name, values]) => ({
+    csrPerformance: Array.from(csrMap.entries()).map(([name, v]) => ({
       name,
-      ...values,
-      convRate: percent(values.sold, values.interactions),
+      ...v,
+      convRate: percent(v.sold, v.interactions),
     })),
     focus: {
       total: active.length,
@@ -203,6 +215,8 @@ function buildDashboard(sessions: AdminSession[]): AdminDashboard {
     sessions,
   };
 }
+
+// ─── Existing server functions ────────────────────────────────────────────────
 
 export const getAdminDashboard = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -256,16 +270,8 @@ export const getDevTenants = createServerFn({ method: "POST" })
     if (!ids.length) return [];
 
     const [{ data: sessions }, { data: users }] = await Promise.all([
-      supabaseAdmin
-        .from("sessions")
-        .select("tenant_id")
-        .in("tenant_id", ids)
-        .is("deleted_at", null),
-      supabaseAdmin
-        .from("users")
-        .select("tenant_id")
-        .in("tenant_id", ids)
-        .eq("is_active", 1),
+      supabaseAdmin.from("sessions").select("tenant_id").in("tenant_id", ids).is("deleted_at", null),
+      supabaseAdmin.from("users").select("tenant_id").in("tenant_id", ids).eq("is_active", 1),
     ]);
 
     const sc = new Map<number, number>();
@@ -285,6 +291,107 @@ export const getDevTenants = createServerFn({ method: "POST" })
       user_count: uc.get(t.id) ?? 0,
       created_at: t.created_at,
     }));
+  });
+
+export const getTenantDetails = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().min(10), tenantId: z.number() }).parse(input),
+  )
+  .handler(async ({ data }): Promise<DevTenantDetails> => {
+    requireDev(data.token);
+
+    const [{ data: tenant, error }, { data: users }, { count: sessionCount }] = await Promise.all([
+      supabaseAdmin
+        .from("tenants")
+        .select("id, account_code, name, address, status, primary_color, accent_color, welcome_msg, logo_url, created_at")
+        .eq("id", data.tenantId)
+        .single(),
+      supabaseAdmin
+        .from("users")
+        .select("id, username, display_name, email, role, is_active")
+        .eq("tenant_id", data.tenantId)
+        .order("role", { ascending: false }),
+      supabaseAdmin
+        .from("sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", data.tenantId)
+        .is("deleted_at", null),
+    ]);
+
+    if (error || !tenant) throw new Error("Tenant not found");
+
+    return {
+      id: tenant.id,
+      account_code: tenant.account_code,
+      name: tenant.name,
+      address: tenant.address ?? "",
+      status: tenant.status,
+      logo_url: tenant.logo_url ?? "",
+      primary_color: tenant.primary_color ?? "#003087",
+      accent_color: tenant.accent_color ?? "#CC0000",
+      welcome_msg: tenant.welcome_msg ?? "",
+      created_at: tenant.created_at,
+      session_count: sessionCount ?? 0,
+      user_count: (users ?? []).length,
+      users: (users ?? []).map((u) => ({
+        id: u.id,
+        username: u.username,
+        display_name: u.display_name ?? "",
+        email: u.email ?? "",
+        role: u.role,
+        is_active: u.is_active === 1,
+      })),
+    };
+  });
+
+export const updateTenantDetails = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        tenantId: z.number(),
+        accountCode: z.string().min(1).max(100),
+        name: z.string().min(1).max(200),
+        address: z.string().default(""),
+        status: z.enum(["active", "suspended", "disabled"]),
+        logoUrl: z.string().default(""),
+        primaryColor: z.string().default("#003087"),
+        accentColor: z.string().default("#CC0000"),
+        welcomeMsg: z.string().default(""),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    requireDev(data.token);
+
+    const { data: existing } = await supabaseAdmin
+      .from("tenants")
+      .select("id")
+      .eq("account_code", data.accountCode)
+      .neq("id", data.tenantId)
+      .maybeSingle();
+    if (existing) throw new Error("Account code already in use by another tenant");
+
+    const validHex = (c: string, fallback: string) =>
+      /^#[0-9a-fA-F]{6}$/i.test(c) ? c : fallback;
+
+    const { error } = await supabaseAdmin
+      .from("tenants")
+      .update({
+        account_code: data.accountCode,
+        name: data.name,
+        address: data.address || null,
+        status: data.status,
+        logo_url: data.logoUrl || null,
+        primary_color: validHex(data.primaryColor, "#003087"),
+        accent_color: validHex(data.accentColor, "#CC0000"),
+        welcome_msg: data.welcomeMsg || null,
+        updated_at: Math.floor(Date.now() / 1000),
+      })
+      .eq("id", data.tenantId);
+
+    if (error) throw new Error("Could not update tenant");
+    return { ok: true };
   });
 
 export const createDevTenant = createServerFn({ method: "POST" })
@@ -368,12 +475,89 @@ export const updateTenantStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: true }> => {
     requireDev(data.token);
-    const now = Math.floor(Date.now() / 1000);
     const { error } = await supabaseAdmin
       .from("tenants")
-      .update({ status: data.status, updated_at: now })
+      .update({ status: data.status, updated_at: Math.floor(Date.now() / 1000) })
       .eq("id", data.tenantId);
     if (error) throw new Error("Could not update tenant status");
+    return { ok: true };
+  });
+
+export const updateTenantUser = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        userId: z.number(),
+        tenantId: z.number(),
+        username: z.string().min(1).max(255),
+        displayName: z.string().max(255).default(""),
+        email: z.string().email().max(255),
+        role: z.enum(["admin", "csr"]),
+        isActive: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    requireDev(data.token);
+    const { error } = await supabaseAdmin
+      .from("users")
+      .update({
+        username: data.username,
+        display_name: data.displayName || null,
+        email: data.email,
+        role: data.role,
+        is_active: data.isActive ? 1 : 0,
+      })
+      .eq("id", data.userId)
+      .eq("tenant_id", data.tenantId);
+    if (error) throw new Error("Could not update user");
+    return { ok: true };
+  });
+
+export const resetUserPin = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        userId: z.number(),
+        tenantId: z.number(),
+        pin: z.string().regex(/^\d{4}$/),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    requireDev(data.token);
+    const pinHash = await bcrypt.hash(data.pin, 10);
+    const { error } = await supabaseAdmin
+      .from("users")
+      .update({ pin_hash: pinHash })
+      .eq("id", data.userId)
+      .eq("tenant_id", data.tenantId);
+    if (error) throw new Error("Could not reset PIN");
+    return { ok: true };
+  });
+
+export const resetUserPassword = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        userId: z.number(),
+        tenantId: z.number(),
+        password: z.string().min(8).max(255),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    requireDev(data.token);
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    const { error } = await supabaseAdmin
+      .from("users")
+      .update({ password_hash: passwordHash })
+      .eq("id", data.userId)
+      .eq("tenant_id", data.tenantId);
+    if (error) throw new Error("Could not reset password");
     return { ok: true };
   });
 
@@ -417,10 +601,7 @@ export const emulateTenant = createServerFn({ method: "POST" })
 
       return {
         token: emulationToken,
-        user: {
-          ...payload,
-          email: adminUser?.email ?? "",
-        },
+        user: { ...payload, email: adminUser?.email ?? "" },
         tenant: {
           id: tenant.id,
           accountCode: tenant.account_code,
