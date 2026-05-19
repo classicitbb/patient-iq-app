@@ -284,6 +284,9 @@ function MarketingPage() {
           <a href="#privacy">Privacy</a>
           <a href="#terms">Terms</a>
           <Link to="/login">Staff Login</Link>
+          <Link to="/intake/$code" params={{ code: "demo-clinic" }} className="mktg-cta-btn">
+            Try the demo intake
+          </Link>
         </div>
       </footer>
     </div>
