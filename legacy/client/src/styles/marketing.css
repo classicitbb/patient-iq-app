@@ -428,9 +428,20 @@
 /* ═══ LOGIN PAGE ═══ */
 .login-page {
   min-height: 100vh;
-  background: linear-gradient(145deg, #0a0f1e, #003087, #1a2a6c);
+  background:
+    radial-gradient(120% 120% at 12% 8%, rgba(69, 133, 255, 0.24), transparent 52%),
+    radial-gradient(85% 90% at 88% 82%, rgba(14, 165, 233, 0.2), transparent 55%),
+    linear-gradient(160deg, #071126 0%, #0a1d44 45%, #102a5c 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 24px 20px; position: relative;
+  overflow: hidden;
+}
+.login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0));
+  pointer-events: none;
 }
 .login-back {
   position: absolute; top: 20px; left: 20px;
@@ -440,14 +451,18 @@
   transition: color 0.15s;
 }
 .login-back:hover { color: #fff; }
-.login-brand { text-align: center; margin-bottom: 28px; }
+.login-brand { text-align: center; margin-bottom: 24px; position: relative; z-index: 2; }
 .login-brand-icon { font-size: 40px; display: block; margin-bottom: 10px; }
 .login-brand-name { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 4px; }
-.login-brand-sub { font-size: 13px; color: rgba(255,255,255,0.5); }
+.login-brand-sub { font-size: 13px; color: rgba(255,255,255,0.65); }
 .login-card {
-  background: #fff; border-radius: 24px; padding: 32px 28px;
+  background: rgba(255, 255, 255, 0.96); border-radius: 24px; padding: 32px 28px;
   width: 100%; max-width: 420px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 26px 70px rgba(5, 15, 40, 0.5);
+  backdrop-filter: blur(5px);
+  position: relative;
+  z-index: 2;
 }
 .login-card h2 { font-size: 18px; font-weight: 700; color: #1E293B; margin-bottom: 6px; }
 .login-card p { font-size: 13px; color: #64748B; margin-bottom: 24px; }
@@ -471,6 +486,16 @@
 }
 .login-btn-submit:hover { opacity: 0.9; }
 .login-btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.login-switch-link {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  color: #334155;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.login-switch-link:hover { color: #003087; }
 .login-error {
   background: #FEE2E2; color: #B91C1C;
   border-radius: 10px; padding: 10px 14px;

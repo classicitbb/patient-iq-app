@@ -10,12 +10,12 @@ export function renderPublicHTML() {
     <div class="login-brand">
       <span class="login-brand-icon">👓</span>
       <div class="login-brand-name">Patient Smart App</div>
-      <div class="login-brand-sub">Staff Login</div>
+      <div class="login-brand-sub">Client Access</div>
     </div>
 
     <div class="login-card">
-      <h2>Sign in to your account</h2>
-      <p>Enter your email and PIN to access your clinic's app.</p>
+      <h2>Client Sign In</h2>
+      <p>Enter your email and PIN to continue.</p>
 
       <div id="loginError" class="login-error"></div>
 
@@ -29,6 +29,8 @@ export function renderPublicHTML() {
           placeholder="Enter your PIN" maxlength="8" autocomplete="current-password">
 
         <button id="loginBtn" class="login-btn-submit">Sign In →</button>
+
+        <a href="#/admin-login" class="login-switch-link">Admin sign in</a>
       </div>
     </div>
   </div>
