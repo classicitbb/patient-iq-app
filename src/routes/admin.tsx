@@ -63,7 +63,7 @@ function AdminPage() {
     setIsEmulating(!!localStorage.getItem(DEV_TOKEN_KEY));
   }, []);
 
-  function showToast(msg: string, type: ToastState["type"] = "success") {
+  function showToast(msg: string, type: NonNullable<ToastState>["type"] = "success") {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
   }
