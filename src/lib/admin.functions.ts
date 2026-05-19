@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { AuthUser } from "@/lib/auth.functions";
+import type { AuthUser, AuthTenant } from "@/lib/auth.functions";
 import type { Score } from "@/lib/scoring";
 
 export type AdminSession = {
@@ -54,9 +55,36 @@ export type AdminDashboard = {
   sessions: AdminSession[];
 };
 
+export type DevTenant = {
+  id: number;
+  account_code: string;
+  name: string;
+  address: string;
+  status: string;
+  session_count: number;
+  user_count: number;
+  created_at: number;
+};
+
+export type EmulationLogEntry = {
+  id: number;
+  dev_username: string;
+  tenant_name: string;
+  started_at: number;
+  ended_at: number | null;
+};
+
 function requireAdmin(token: string): Omit<AuthUser, "email"> {
   const decoded = jwt.verify(token, process.env.JWT_SECRET!) as Omit<AuthUser, "email">;
   if (decoded.role !== "admin" && decoded.role !== "dev") {
+    throw new Error("Forbidden");
+  }
+  return decoded;
+}
+
+function requireDev(token: string): Omit<AuthUser, "email"> {
+  const decoded = jwt.verify(token, process.env.JWT_SECRET!) as Omit<AuthUser, "email">;
+  if (decoded.role !== "dev") {
     throw new Error("Forbidden");
   }
   return decoded;
@@ -206,4 +234,241 @@ export const getAdminDashboard = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not load admin dashboard");
 
     return buildDashboard((rows ?? []).map((row) => mapSession(row)));
+  });
+
+// ─── Dev / Host-Admin server functions ───────────────────────────────────────
+
+export const getDevTenants = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().min(10) }).parse(input),
+  )
+  .handler(async ({ data }): Promise<DevTenant[]> => {
+    requireDev(data.token);
+
+    const { data: tenants, error } = await supabaseAdmin
+      .from("tenants")
+      .select("id, account_code, name, address, status, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw new Error("Could not load tenants");
+
+    const ids = (tenants ?? []).map((t) => t.id);
+    if (!ids.length) return [];
+
+    const [{ data: sessions }, { data: users }] = await Promise.all([
+      supabaseAdmin
+        .from("sessions")
+        .select("tenant_id")
+        .in("tenant_id", ids)
+        .is("deleted_at", null),
+      supabaseAdmin
+        .from("users")
+        .select("tenant_id")
+        .in("tenant_id", ids)
+        .eq("is_active", 1),
+    ]);
+
+    const sc = new Map<number, number>();
+    const uc = new Map<number, number>();
+    for (const s of sessions ?? []) sc.set(s.tenant_id, (sc.get(s.tenant_id) ?? 0) + 1);
+    for (const u of users ?? []) {
+      if (u.tenant_id) uc.set(u.tenant_id, (uc.get(u.tenant_id) ?? 0) + 1);
+    }
+
+    return (tenants ?? []).map((t) => ({
+      id: t.id,
+      account_code: t.account_code,
+      name: t.name,
+      address: t.address ?? "",
+      status: t.status,
+      session_count: sc.get(t.id) ?? 0,
+      user_count: uc.get(t.id) ?? 0,
+      created_at: t.created_at,
+    }));
+  });
+
+export const createDevTenant = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        accountCode: z.string().min(1).max(100),
+        name: z.string().min(1).max(200),
+        address: z.string().optional().default(""),
+        adminEmail: z.string().email(),
+        csrEmail: z.string().email(),
+        adminPin: z.string().regex(/^\d{4}$/),
+        csrPin: z.string().regex(/^\d{4}$/),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ id: number; accountCode: string }> => {
+    requireDev(data.token);
+
+    const { data: existing } = await supabaseAdmin
+      .from("tenants")
+      .select("id")
+      .eq("account_code", data.accountCode)
+      .maybeSingle();
+    if (existing) throw new Error("Account code already exists");
+
+    const { data: tenant, error } = await supabaseAdmin
+      .from("tenants")
+      .insert({
+        account_code: data.accountCode,
+        name: data.name,
+        address: data.address || null,
+        status: "active",
+        primary_color: "#003087",
+        accent_color: "#CC0000",
+      })
+      .select("id, account_code")
+      .single();
+
+    if (error || !tenant) throw new Error("Could not create tenant");
+
+    const [adminPinHash, csrPinHash] = await Promise.all([
+      bcrypt.hash(data.adminPin, 10),
+      bcrypt.hash(data.csrPin, 10),
+    ]);
+
+    await Promise.all([
+      supabaseAdmin.from("users").insert({
+        tenant_id: tenant.id,
+        username: data.adminEmail,
+        email: data.adminEmail,
+        role: "admin",
+        pin_hash: adminPinHash,
+        display_name: "Admin",
+        is_active: 1,
+      }),
+      supabaseAdmin.from("users").insert({
+        tenant_id: tenant.id,
+        username: data.csrEmail,
+        email: data.csrEmail,
+        role: "csr",
+        pin_hash: csrPinHash,
+        display_name: "CSR",
+        is_active: 1,
+      }),
+    ]);
+
+    return { id: tenant.id, accountCode: tenant.account_code };
+  });
+
+export const updateTenantStatus = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        token: z.string().min(10),
+        tenantId: z.number(),
+        status: z.enum(["active", "suspended", "disabled"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    requireDev(data.token);
+    const now = Math.floor(Date.now() / 1000);
+    const { error } = await supabaseAdmin
+      .from("tenants")
+      .update({ status: data.status, updated_at: now })
+      .eq("id", data.tenantId);
+    if (error) throw new Error("Could not update tenant status");
+    return { ok: true };
+  });
+
+export const emulateTenant = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().min(10), tenantId: z.number() }).parse(input),
+  )
+  .handler(
+    async ({ data }): Promise<{ token: string; user: AuthUser; tenant: NonNullable<AuthTenant> }> => {
+      const dev = requireDev(data.token);
+
+      const { data: tenant, error } = await supabaseAdmin
+        .from("tenants")
+        .select("id, account_code, name, address, primary_color, accent_color, welcome_msg, logo_url")
+        .eq("id", data.tenantId)
+        .single();
+
+      if (error || !tenant) throw new Error("Tenant not found");
+
+      const { data: adminUser } = await supabaseAdmin
+        .from("users")
+        .select("id, display_name, email")
+        .eq("tenant_id", data.tenantId)
+        .eq("role", "admin")
+        .eq("is_active", 1)
+        .maybeSingle();
+
+      await supabaseAdmin.from("emulation_log").insert({
+        dev_user_id: dev.userId,
+        tenant_id: data.tenantId,
+        started_at: Math.floor(Date.now() / 1000),
+      });
+
+      const payload = {
+        userId: adminUser?.id ?? 0,
+        role: "admin" as const,
+        tenantId: data.tenantId,
+        displayName: `[Emulating] ${tenant.name}`,
+      };
+      const emulationToken = jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: "8h" });
+
+      return {
+        token: emulationToken,
+        user: {
+          ...payload,
+          email: adminUser?.email ?? "",
+        },
+        tenant: {
+          id: tenant.id,
+          accountCode: tenant.account_code,
+          name: tenant.name,
+          address: tenant.address ?? "",
+          welcomeMsg: tenant.welcome_msg ?? "",
+          primaryColor: tenant.primary_color ?? "#003087",
+          accentColor: tenant.accent_color ?? "#CC0000",
+          logoUrl: tenant.logo_url ?? "",
+        },
+      };
+    },
+  );
+
+export const getEmulationLog = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().min(10) }).parse(input),
+  )
+  .handler(async ({ data }): Promise<EmulationLogEntry[]> => {
+    requireDev(data.token);
+
+    const { data: logs, error } = await supabaseAdmin
+      .from("emulation_log")
+      .select("id, dev_user_id, tenant_id, started_at, ended_at")
+      .order("started_at", { ascending: false })
+      .limit(100);
+
+    if (error) throw new Error("Could not load emulation log");
+    if (!logs?.length) return [];
+
+    const devUserIds = [...new Set(logs.map((l) => l.dev_user_id))];
+    const tenantIds = [...new Set(logs.map((l) => l.tenant_id))];
+
+    const [{ data: devUsers }, { data: tenants }] = await Promise.all([
+      supabaseAdmin.from("users").select("id, username, display_name").in("id", devUserIds),
+      supabaseAdmin.from("tenants").select("id, name").in("id", tenantIds),
+    ]);
+
+    const userMap = new Map(
+      (devUsers ?? []).map((u) => [u.id, u.username || u.display_name || String(u.id)]),
+    );
+    const tenantMap = new Map((tenants ?? []).map((t) => [t.id, t.name]));
+
+    return logs.map((l) => ({
+      id: l.id,
+      dev_username: userMap.get(l.dev_user_id) ?? String(l.dev_user_id),
+      tenant_name: tenantMap.get(l.tenant_id) ?? String(l.tenant_id),
+      started_at: l.started_at,
+      ended_at: l.ended_at,
+    }));
   });
