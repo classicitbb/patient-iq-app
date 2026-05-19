@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublicTenant, submitPublicIntake } from "@/lib/intake.functions";
@@ -16,6 +16,37 @@ function IntakePage() {
   const { code } = Route.useParams();
   const fetchTenant = useServerFn(getPublicTenant);
   const submit = useServerFn(submitPublicIntake);
+  const isDemo = code === "demo-clinic";
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Auto-request fullscreen on first user interaction (browsers block on-load)
+  useEffect(() => {
+    const tryEnter = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+      window.removeEventListener("pointerdown", tryEnter);
+      window.removeEventListener("keydown", tryEnter);
+    };
+    window.addEventListener("pointerdown", tryEnter, { once: true });
+    window.addEventListener("keydown", tryEnter, { once: true });
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      window.removeEventListener("pointerdown", tryEnter);
+      window.removeEventListener("keydown", tryEnter);
+      document.removeEventListener("fullscreenchange", onChange);
+    };
+  }, []);
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
 
   const tenantQuery = useQuery({
     queryKey: ["public-tenant", code],
@@ -118,8 +149,28 @@ function IntakePage() {
   const tenant = tenantQuery.data;
 
   return (
-    <div className="min-h-screen bg-muted/30 px-4 py-8 flex flex-col items-center">
-      <header className="w-full max-w-xl text-center mb-6">
+    <div className="min-h-screen bg-muted/30 px-4 py-8 flex flex-col items-center relative">
+      <div className="absolute top-3 left-3 right-3 flex justify-between items-center pointer-events-none">
+        {isDemo ? (
+          <Link
+            to="/"
+            className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          >
+            ← Back to home
+          </Link>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+        >
+          {isFullscreen ? "⤡ Exit fullscreen" : "⤢ Fullscreen"}
+        </button>
+      </div>
+      <header className="w-full max-w-xl text-center mb-6 mt-6">
         <div className="text-2xl">👓</div>
         <h1 className="text-lg font-semibold mt-1">{tenant.name}</h1>
       </header>
