@@ -45,9 +45,10 @@ function AdminPage() {
   });
 
   const storeName = tenant?.name || (user?.role === "dev" ? "All Stores" : "PriceSmart Optical");
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
   const intakeUrl = tenant?.accountCode
-    ? `${window.location.origin}/intake/${tenant.accountCode}`
-    : `${window.location.origin}/intake/{store-code}`;
+    ? `${origin}/intake/${tenant.accountCode}`
+    : `${origin}/intake/{store-code}`;
 
   if (!isHydrated || !isAuthenticated || !isAdmin) {
     return (
