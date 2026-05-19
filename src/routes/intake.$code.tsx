@@ -149,8 +149,28 @@ function IntakePage() {
   const tenant = tenantQuery.data;
 
   return (
-    <div className="min-h-screen bg-muted/30 px-4 py-8 flex flex-col items-center">
-      <header className="w-full max-w-xl text-center mb-6">
+    <div className="min-h-screen bg-muted/30 px-4 py-8 flex flex-col items-center relative">
+      <div className="absolute top-3 left-3 right-3 flex justify-between items-center pointer-events-none">
+        {isDemo ? (
+          <Link
+            to="/"
+            className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          >
+            ← Back to home
+          </Link>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          className="pointer-events-auto rounded-md border border-border bg-background/80 backdrop-blur px-3 py-1.5 text-xs font-medium hover:bg-muted"
+        >
+          {isFullscreen ? "⤡ Exit fullscreen" : "⤢ Fullscreen"}
+        </button>
+      </div>
+      <header className="w-full max-w-xl text-center mb-6 mt-6">
         <div className="text-2xl">👓</div>
         <h1 className="text-lg font-semibold mt-1">{tenant.name}</h1>
       </header>
