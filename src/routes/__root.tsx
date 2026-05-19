@@ -30,29 +30,29 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootShell,
   notFoundComponent: () => (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-semibold">404</h1>
-      <Link to="/" className="text-primary underline">Back home</Link>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--color-surface-container-low)" }}>
+      <div className="md-display-small" style={{ color: "var(--color-on-surface)", fontWeight: 400 }}>404</div>
+      <div className="md-body-large" style={{ color: "var(--color-on-surface-variant)" }}>Page not found</div>
+      <Link to="/" className="md-btn md-btn-tonal">Back home</Link>
     </div>
   ),
   errorComponent: ErrorPage,
 });
 
 function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
-  // Log the raw Error so the stack reaches Server Logs / browser console.
   console.error("[root errorComponent]", error);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-3xl font-semibold">Something went wrong</h1>
-      <p className="text-muted-foreground max-w-md">
-        We hit an unexpected error. The team has been notified. You can try again, or head back home.
-      </p>
-      <p className="text-xs font-mono text-muted-foreground/70 max-w-md break-all">
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: "0 16px", textAlign: "center", background: "var(--color-surface-container-low)" }}>
+      <div className="md-headline-large" style={{ color: "var(--color-on-surface)", fontWeight: 400 }}>Something went wrong</div>
+      <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)", maxWidth: 440 }}>
+        We hit an unexpected error. You can try again, or head back home.
+      </div>
+      <code style={{ fontFamily: "monospace", fontSize: 12, color: "var(--color-error)", maxWidth: 440, wordBreak: "break-all" }}>
         {error?.message || "Unknown error"}
-      </p>
-      <div className="flex gap-3">
-        <button onClick={reset} className="px-4 py-2 border rounded hover:bg-muted text-sm">Try again</button>
-        <Link to="/" className="px-4 py-2 border rounded hover:bg-muted text-sm">Go home</Link>
+      </code>
+      <div style={{ display: "flex", gap: 12 }}>
+        <button type="button" onClick={reset} className="md-btn md-btn-outlined">Try again</button>
+        <Link to="/" className="md-btn md-btn-tonal">Go home</Link>
       </div>
     </div>
   );

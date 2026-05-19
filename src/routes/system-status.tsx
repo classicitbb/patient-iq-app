@@ -14,14 +14,10 @@ function SystemStatusPage() {
   const navigate = useNavigate();
   const [hydrated, setHydrated] = useState(false);
 
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
+  useEffect(() => { setHydrated(true); }, []);
 
   useEffect(() => {
-    if (hydrated && !isAuthenticated) {
-      navigate({ to: "/login", search: { redirect: "/system-status" } });
-    }
+    if (hydrated && !isAuthenticated) navigate({ to: "/login", search: { redirect: "/system-status" } });
   }, [hydrated, isAuthenticated, navigate]);
 
   const fetchStats = useServerFn(getSystemStats);
@@ -35,74 +31,96 @@ function SystemStatusPage() {
   if (!hydrated || !isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">System Status</h1>
-          <div className="flex gap-3 text-sm">
-            <Link to="/debug" className="text-primary underline">Debug</Link>
-            <Link to="/" className="text-primary underline">Home</Link>
+    <div style={{ minHeight: "100vh", background: "var(--color-surface-container-low)", padding: "32px 16px" }}>
+      <div style={{ maxWidth: 680, margin: "0 auto" }}>
+
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <div className="md-headline-medium" style={{ color: "var(--color-on-surface)", fontWeight: 400 }}>System Status</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Link to="/debug" className="md-btn md-btn-text" style={{ minHeight: "auto", padding: "4px 8px", fontSize: 13 }}>Debug</Link>
+            <Link to="/" className="md-btn md-btn-text" style={{ minHeight: "auto", padding: "4px 8px", fontSize: 13 }}>Home</Link>
           </div>
         </header>
-        <p className="text-sm text-muted-foreground">
-          Signed in as <span className="font-mono">{user?.email}</span> ({user?.role}).
-          Auto-refreshes every 15s.
-        </p>
+
+        <div className="md-body-small" style={{ color: "var(--color-on-surface-variant)", marginBottom: 24 }}>
+          Signed in as <code style={{ fontFamily: "monospace" }}>{user?.email}</code> ({user?.role}). Auto-refreshes every 15s.
+        </div>
 
         <button
+          type="button"
           onClick={() => refetch()}
-          className="px-3 py-1.5 text-sm border rounded hover:bg-muted"
           disabled={isFetching}
+          className="md-btn md-btn-tonal"
+          style={{ marginBottom: 28 }}
         >
           {isFetching ? "Refreshing…" : "Refresh now"}
         </button>
 
-        {isLoading && <div className="text-sm text-muted-foreground">Loading…</div>}
+        {isLoading && (
+          <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)" }}>Loading…</div>
+        )}
+
         {error && (
-          <div className="border border-destructive/50 bg-destructive/5 text-destructive rounded p-3 text-sm">
+          <div style={{
+            padding: "12px 16px", borderRadius: 4, marginBottom: 16,
+            background: "var(--color-error-container)", color: "var(--color-on-error-container)",
+            fontSize: 14, fontWeight: 500, borderLeft: "3px solid var(--color-error)",
+          }}>
             {(error as Error).message}
           </div>
         )}
 
         {data && (
-          <>
-            <Card label="Overall" ok={data.ok} />
-            <section className="border rounded-lg p-4 space-y-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Database</h2>
-              <KV k="connected" v={String(data.db.ok)} ok={data.db.ok} />
-              <KV k="latency" v={`${data.db.latencyMs} ms`} />
-              {data.db.error && <KV k="error" v={data.db.error} ok={false} />}
-            </section>
-            <section className="border rounded-lg p-4 space-y-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Server Environment</h2>
-              <KV k="JWT_SECRET" v={data.env.hasJwtSecret ? "present" : "MISSING"} ok={data.env.hasJwtSecret} />
-              <KV k="SERVICE_ROLE" v={data.env.hasServiceRole ? "present" : "MISSING"} ok={data.env.hasServiceRole} />
-              <KV k="NODE_ENV" v={data.env.nodeEnv} />
-              <KV k="server time" v={data.time} />
-            </section>
-          </>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <OverallCard ok={data.ok} />
+
+            <div className="md-card-elevated" style={{ padding: "20px 24px" }}>
+              <div className="md-label-large" style={{ color: "var(--color-on-surface-variant)", textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 14 }}>Database</div>
+              <KVRow k="connected" v={String(data.db.ok)} ok={data.db.ok} />
+              <KVRow k="latency" v={`${data.db.latencyMs} ms`} />
+              {data.db.error && <KVRow k="error" v={data.db.error} ok={false} />}
+            </div>
+
+            <div className="md-card-elevated" style={{ padding: "20px 24px" }}>
+              <div className="md-label-large" style={{ color: "var(--color-on-surface-variant)", textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 14 }}>Server Environment</div>
+              <KVRow k="JWT_SECRET" v={data.env.hasJwtSecret ? "present" : "MISSING"} ok={data.env.hasJwtSecret} />
+              <KVRow k="SERVICE_ROLE" v={data.env.hasServiceRole ? "present" : "MISSING"} ok={data.env.hasServiceRole} />
+              <KVRow k="NODE_ENV" v={data.env.nodeEnv} />
+              <KVRow k="server time" v={data.time} />
+            </div>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-function Card({ label, ok }: { label: string; ok: boolean }) {
+function OverallCard({ ok }: { ok: boolean }) {
   return (
-    <div className={`border rounded-lg p-4 flex items-center justify-between ${ok ? "border-green-500/40 bg-green-500/5" : "border-destructive/50 bg-destructive/5"}`}>
-      <span className="font-semibold">{label}</span>
-      <span className={`text-sm font-mono ${ok ? "text-green-600 dark:text-green-400" : "text-destructive"}`}>
+    <div style={{
+      padding: "20px 24px", borderRadius: 12,
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      background: ok ? "var(--color-secondary-container)" : "var(--color-error-container)",
+      boxShadow: "0 1px 2px rgba(0,0,0,.18), 0 1px 3px 1px rgba(0,0,0,.10)",
+    }}>
+      <span className="md-title-medium" style={{ color: ok ? "var(--color-on-secondary-container)" : "var(--color-on-error-container)" }}>
+        Overall
+      </span>
+      <span className="md-label-large" style={{ color: ok ? "var(--color-on-secondary-container)" : "var(--color-on-error-container)" }}>
         {ok ? "● OK" : "● DEGRADED"}
       </span>
     </div>
   );
 }
 
-function KV({ k, v, ok }: { k: string; v: string; ok?: boolean }) {
+function KVRow({ k, v, ok }: { k: string; v: string; ok?: boolean }) {
   return (
-    <div className="flex gap-3 text-sm font-mono">
-      <span className="text-muted-foreground min-w-[160px]">{k}</span>
-      <span className={`break-all ${ok === false ? "text-destructive" : ok === true ? "text-green-600 dark:text-green-400" : ""}`}>{v}</span>
+    <div style={{ display: "flex", gap: 24, padding: "7px 0", borderBottom: "1px solid var(--color-outline-variant)" }}>
+      <span className="md-body-small" style={{ color: "var(--color-on-surface-variant)", minWidth: 160, fontFamily: "monospace" }}>{k}</span>
+      <span className="md-body-small" style={{
+        fontFamily: "monospace", wordBreak: "break-all",
+        color: ok === false ? "var(--color-error)" : ok === true ? "var(--color-secondary)" : "var(--color-on-surface)",
+      }}>{v}</span>
     </div>
   );
 }
