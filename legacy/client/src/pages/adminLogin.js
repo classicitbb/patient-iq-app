@@ -29,6 +29,8 @@ export function renderAdminLoginHTML() {
           placeholder="Your password" autocomplete="current-password">
 
         <button id="adminLoginBtn" class="login-btn-submit">Sign In →</button>
+
+        <a href="#/login" class="login-switch-link">Client sign in</a>
       </div>
     </div>
   </div>
