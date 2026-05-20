@@ -55,12 +55,15 @@ function IntakePage() {
 
   const [stage, setStage] = useState<Stage>("welcome");
   const [questionIdx, setQuestionIdx] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [isNewPatient, setIsNewPatient] = useState(false);
   const [contact, setContact] = useState({ name: "", phone: "", email: "" });
   const [answers, setAnswers] = useState<Record<string, AnswerKey>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [score, setScore] = useState<Score | null>(null);
+
+  const go = (fn: () => void, dir: "forward" | "back" = "forward") => { setDirection(dir); fn(); };
 
   function reset() {
     setStage("welcome");
