@@ -9,7 +9,7 @@ export default defineConfig({
     alias: { "@": path.resolve(process.cwd(), "src") },
   },
   ssr: {
-    noExternal: ["h3-v2", "rou3", "srvx"],
+    noExternal: ["h3-v2", "rou3", "srvx", "@tanstack/router-core"],
   },
   plugins: [
     tailwindcss(),
