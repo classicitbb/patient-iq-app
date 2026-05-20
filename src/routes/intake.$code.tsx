@@ -382,7 +382,7 @@ function QuestionCard(props: {
         <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)" }}>{q.sub}</div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14, marginBottom: 28, maxWidth: 460, marginLeft: "auto", marginRight: "auto" }}>
         {q.opts.map((o: IntakeOption) => (
           <button
             key={o.v}
