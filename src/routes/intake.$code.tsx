@@ -55,12 +55,15 @@ function IntakePage() {
 
   const [stage, setStage] = useState<Stage>("welcome");
   const [questionIdx, setQuestionIdx] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [isNewPatient, setIsNewPatient] = useState(false);
   const [contact, setContact] = useState({ name: "", phone: "", email: "" });
   const [answers, setAnswers] = useState<Record<string, AnswerKey>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [score, setScore] = useState<Score | null>(null);
+
+  const go = (fn: () => void, dir: "forward" | "back" = "forward") => { setDirection(dir); fn(); };
 
   function reset() {
     setStage("welcome");
@@ -212,14 +215,18 @@ function IntakePage() {
       )}
 
       {/* Stage cards */}
-      <main style={{ width: "100%", maxWidth: 520 }}>
+      <main style={{ width: "100%", maxWidth: 520, position: "relative" }}>
+        <div
+          key={stage === "question" ? `q-${questionIdx}` : stage}
+          className={direction === "back" ? "stage-back" : "stage-forward"}
+        >
         {stage === "welcome" && (
           <WelcomeCard
             storeName={tenant.name}
             welcomeMsg={tenant.welcomeMsg || "While you wait, let us get to know your style — so we can make the most of your visit today."}
             isNewPatient={isNewPatient}
             onToggleNew={() => setIsNewPatient((v) => !v)}
-            onStart={() => setStage("contact")}
+            onStart={() => go(() => setStage("contact"), "forward")}
           />
         )}
 
@@ -227,8 +234,8 @@ function IntakePage() {
           <ContactCard
             contact={contact}
             onChange={setContact}
-            onBack={() => setStage("welcome")}
-            onNext={() => { setQuestionIdx(0); setStage("question"); }}
+            onBack={() => go(() => setStage("welcome"), "back")}
+            onNext={() => go(() => { setQuestionIdx(0); setStage("question"); }, "forward")}
           />
         )}
 
@@ -236,11 +243,12 @@ function IntakePage() {
           <QuestionCard
             idx={questionIdx}
             selected={answers[QUESTIONS[questionIdx].id]}
-            onSelect={(v) => selectOption(QUESTIONS[questionIdx].id, v)}
-            onBack={() => { if (questionIdx === 0) setStage("contact"); else setQuestionIdx((i) => i - 1); }}
+            onSelect={(v) => { setDirection("forward"); selectOption(QUESTIONS[questionIdx].id, v); }}
+            onBack={() => go(() => { if (questionIdx === 0) setStage("contact"); else setQuestionIdx((i) => i - 1); }, "back")}
             onNext={() => {
               const cur = QUESTIONS[questionIdx];
               if (!answers[cur.id]) return;
+              setDirection("forward");
               if (questionIdx + 1 >= QUESTIONS.length) void handleSubmit();
               else setQuestionIdx((i) => i + 1);
             }}
@@ -268,6 +276,7 @@ function IntakePage() {
             onReset={reset}
           />
         )}
+        </div>
       </main>
     </div>
   );
@@ -382,7 +391,7 @@ function QuestionCard(props: {
         <div className="md-body-medium" style={{ color: "var(--color-on-surface-variant)" }}>{q.sub}</div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, marginBottom: 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14, marginBottom: 28, maxWidth: 460, marginLeft: "auto", marginRight: "auto" }}>
         {q.opts.map((o: IntakeOption) => (
           <button
             key={o.v}

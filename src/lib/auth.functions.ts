@@ -30,7 +30,7 @@ export type LoginResponse = {
 };
 
 function signToken(payload: Omit<AuthUser, "email">): string {
-  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: "8h" });
+  return jwt.sign(payload, process.env.JWT_SECRET!);
 }
 
 type AdminUserRow = {
